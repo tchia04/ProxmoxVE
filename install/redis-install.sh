@@ -27,7 +27,22 @@ msg_ok "Setup Redis Repository"
 
 msg_info "Setting up Redis"
 $STD apt install -y redis
-sed -i 's/^bind .*/bind 0.0.0.0/' /etc/redis/redis.conf
+
+read -rp "Allow remote Redis access? (default: no) [y/N]: " ALLOW_REDIS_REMOTE
+ALLOW_REDIS_REMOTE="${ALLOW_REDIS_REMOTE,,}" # lowercase
+
+if [[ "$ALLOW_REDIS_REMOTE" == "y" ]]; then
+    msg_info "Configuring Redis for remote access"
+    sed -i 's/^bind .*/bind 0.0.0.0/' /etc/redis/redis.conf
+    sed -i 's/^protected-mode .*/protected-mode no/' /etc/redis/redis.conf
+    msg_ok "Redis configured for remote access"
+else
+    msg_info "Keeping Redis local-only (default)"
+    sed -i 's/^bind .*/bind 127.0.0.1/' /etc/redis/redis.conf
+    sed -i 's/^protected-mode .*/protected-mode yes/' /etc/redis/redis.conf
+    msg_ok "Redis restricted to localhost"
+fi
+
 systemctl enable -q --now redis-server
 msg_ok "Setup Redis"
 
